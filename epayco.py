@@ -14,14 +14,18 @@ wait = WebDriverWait(driver, 15)
 wb = openpyxl.Workbook()
 sheet = wb.active
 sheet.title = "Resultados"
-sheet.append(["Email", "Password", "Resultado", "Captura"])
+sheet.append(["Email", "Resultado", "Captura"])
 
 usuarios = [
-    ("usuario1@mail.com", "pass1"),
-    ("usuario2@mail.com", "pass2"),
-    ("usuario3@mail.com", "pass3"),
-    ("diegonahuelll@hotmail.com", "nACIONAL23.")
+    (os.getenv("USER1_EMAIL"), os.getenv("USER1_PASS")),
+    (os.getenv("USER2_EMAIL"), os.getenv("USER2_PASS")),
+    (os.getenv("USER3_EMAIL"), os.getenv("USER3_PASS")),
+    (os.getenv("LOGIN_EMAIL"), os.getenv("LOGIN_PASS")),
 ]
+
+print("Usuarios cargados:")
+for email, password in usuarios:
+    print(f"  - {email}")
 
 def test_login(email, password):
     driver.get("https://dashboard.epayco.com/login")
@@ -45,26 +49,25 @@ def test_login(email, password):
     try:
         wait.until(EC.presence_of_element_located((By.CLASS_NAME, "profile-name")))
         resultado = "PASS"
-        nombre_img = f"captura_{email.replace('@','_')}.png"
+        nombre_img = f"captura_{email.replace('@', '_')}.png"
         driver.save_screenshot(nombre_img)
     except TimeoutException:
         resultado = "FAIL"
         nombre_img = ""
 
-    sheet.append([email, password, resultado, nombre_img])
+    sheet.append([email, resultado, nombre_img])
 
     if resultado == "PASS" and os.path.exists(nombre_img):
         img = Image(nombre_img)
-
-        # Tamaño más grande
         img.width = 800
         img.height = 450
-
-        # Insertar más abajo (columna F)
         fila = sheet.max_row
         sheet.add_image(img, f"F{fila}")
 
 for email, password in usuarios:
-    test_login(email, password)
+    if email and password:
+        test_login(email, password)
 
 wb.save("resultado_logins.xlsx")
+
+print("Pruebas finalizadas")
